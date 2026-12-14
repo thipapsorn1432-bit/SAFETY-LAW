@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>คลังกฎหมายความปลอดภัย อาชีวอนามัย และสภาพแวดล้อมในการทำงาน</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Prompt', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background-color: #ffffff; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-900 text-white shadow-lg no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0 text-2xl">
+            🛡️
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-2xl font-bold tracking-tight">
+                คลังกฎหมายความปลอดภัย อาชีวอนามัย และสภาพแวดล้อมในการทำงาน
+              </h1>
+              <span id="dbStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/20 text-amber-200 border border-amber-400/30">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                กำลังเชื่อมต่อฐานข้อมูล...
+              </span>
+            </div>
+            <p class="text-slate-300 text-xs sm:text-sm mt-1">
+              รวบรวมพัฒนาการกฎหมายความปลอดภัยของประเทศไทย ตั้งแต่อดีต (พ.ศ. 2499) จนถึงปัจจุบัน • อัปเดตอัตโนมัติผ่าน Google Sheets
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="exportCSV()" class="px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-medium border border-white/15 transition flex items-center gap-1.5">
+            📥 ส่งออก CSV
+          </button>
+          <button onclick="openFormModal()" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-semibold shadow-md transition flex items-center gap-1.5">
+            ➕ เพิ่มกฎหมายใหม่
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
+        <div class="bg-white/10 backdrop-blur-sm border border-white/10 rounded-xl p-3">
+          <div class="text-xs text-slate-300">กฎหมายทั้งหมดในระบบ</div>
+          <div id="statTotal" class="text-2xl font-bold text-white mt-0.5">0</div>
+        </div>
+        <div class="bg-emerald-500/15 backdrop-blur-sm border border-emerald-400/20 rounded-xl p-3">
+          <div class="text-xs text-emerald-200">บังคับใช้ปัจจุบัน</div>
+          <div id="statActive" class="text-2xl font-bold text-emerald-300 mt-0.5">0</div>
+        </div>
+        <div class="bg-rose-500/15 backdrop-blur-sm border border-rose-400/20 rounded-xl p-3">
+          <div class="text-xs text-rose-200">ยกเลิกแล้ว (ประวัติศาสตร์)</div>
+          <div id="statRepealed" class="text-2xl font-bold text-rose-300 mt-0.5">0</div>
+        </div>
+        <div class="bg-sky-500/15 backdrop-blur-sm border border-sky-400/20 rounded-xl p-3">
+          <div class="text-xs text-sky-200">ช่วงปี พ.ศ. ที่ครอบคลุม</div>
+          <div id="statYearRange" class="text-lg sm:text-xl font-bold text-sky-300 mt-1">-</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- Multi-Filter Bar -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-5 no-print">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <!-- Search -->
+        <div class="md:col-span-4">
+          <label class="block text-xs font-medium text-slate-500 mb-1">ค้นหากฎหมาย / คำสำคัญ</label>
+          <div class="relative">
+            <input type="text" id="searchInput" oninput="applyFilters()" placeholder="พิมพ์ชื่อกฎหมาย, จป., ที่อับอากาศ, 2565..."
+              class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+            <span class="absolute left-3 top-2.5 text-slate-400 text-sm">🔍</span>
+          </div>
+        </div>
+
+        <!-- Filter by Law Type -->
+        <div class="md:col-span-3">
+          <label class="block text-xs font-medium text-slate-500 mb-1">ประเภทกฎหมาย (ลำดับศักดิ์)</label>
+          <select id="filterLawType" onchange="applyFilters()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+            <option value="">ทุกประเภทกฎหมาย</option>
+          </select>
+        </div>
+
+        <!-- Filter by Category -->
+        <div class="md:col-span-3">
+          <label class="block text-xs font-medium text-slate-500 mb-1">หมวดหมู่งานความปลอดภัย</label>
+          <select id="filterCategory" onchange="applyFilters()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+            <option value="">ทุกหมวดหมู่</option>
+          </select>
+        </div>
+
+        <!-- Filter by Year -->
+        <div class="md:col-span-2">
+          <label class="block text-xs font-medium text-slate-500 mb-1">ปี พ.ศ.</label>
+          <select id="filterYear" onchange="applyFilters()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+            <option value="">ทุกปี พ.ศ.</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Status Filter Pills & Reset -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mt-3 pt-3 border-t border-slate-100">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-medium text-slate-500">สถานะบังคับใช้:</span>
+          <button onclick="setStatusFilter('ALL')" id="statusBtnALL" class="status-pill px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-white transition">
+            ทั้งหมด
+          </button>
+          <button onclick="setStatusFilter('บังคับใช้ปัจจุบัน')" id="statusBtnACTIVE" class="status-pill px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-emerald-100 transition">
+            ✅ บังคับใช้ปัจจุบัน
+          </button>
+          <button onclick="setStatusFilter('ยกเลิกแล้ว')" id="statusBtnREPEALED" class="status-pill px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-rose-100 transition">
+            ❌ ยกเลิกแล้ว
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span id="resultCountText" class="text-xs text-slate-500">พบ 0 รายการ</span>
+          <button onclick="resetAllFilters()" class="text-xs font-medium text-emerald-700 hover:text-emerald-800 underline">
+            ล้างตัวกรองทั้งหมด
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- View Mode Tabs -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 no-print">
+      <div class="inline-flex flex-wrap bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm gap-1">
+        <button onclick="switchView('YEAR')" id="tabYEAR" class="view-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow-sm transition">
+          📅 แยกตามปี พ.ศ.
+        </button>
+        <button onclick="switchView('CATEGORY')" id="tabCATEGORY" class="view-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+          📂 แยกตามหมวดหมู่
+        </button>
+        <button onclick="switchView('TYPE')" id="tabTYPE" class="view-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+          ⚖️ แยกตามประเภทกฎหมาย
+        </button>
+        <button onclick="switchView('TABLE')" id="tabTABLE" class="view-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+          📋 ตารางรวมทั้งหมด
+        </button>
+      </div>
+
+      <!-- Sort Toggle (for Year View) -->
+      <div id="yearSortContainer" class="flex items-center gap-2">
+        <span class="text-xs text-slate-500">เรียงลำดับปี:</span>
+        <button onclick="toggleYearSort()" id="yearSortBtn" class="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 shadow-sm">
+          ⬇️ ใหม่ → เก่า (2567 → 2499)
+        </button>
+      </div>
+    </div>
+
+    <!-- Dynamic Quick Jump Bar (For Year / Category / Type) -->
+    <div id="quickJumpBar" class="bg-white border border-slate-200 rounded-xl p-2.5 mb-5 flex items-center gap-2 overflow-x-auto scrollbar-thin no-print"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingState" class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+      <div class="inline-block w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3"></div>
+      <p class="text-slate-600 font-medium">กำลังโหลดฐานข้อมูลกฎหมายความปลอดภัย...</p>
+    </div>
+
+    <!-- Main Render Container -->
+    <div id="contentContainer" class="space-y-6 hidden"></div>
+
+  </main>
+
+  <!-- Modal: View Law Details -->
+  <div id="detailModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden animate-fadeIn">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="modalYearBadge" class="px-2.5 py-0.5 rounded-md bg-emerald-500 text-slate-950 font-bold text-xs">พ.ศ. 2565</span>
+          <span id="modalTypeBadge" class="text-xs text-slate-300">กฎกระทรวง</span>
+        </div>
+        <button onclick="closeDetailModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <div>
+          <span id="modalStatusBadge" class="inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2"></span>
+          <h3 id="modalTitle" class="text-lg font-bold text-slate-900 leading-snug"></h3>
+          <p id="modalShortName" class="text-sm text-emerald-700 font-medium mt-1"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs">
+          <div>
+            <span class="text-slate-500 block">หมวดหมู่ความปลอดภัย:</span>
+            <span id="modalCategory" class="font-semibold text-slate-800"></span>
+          </div>
+          <div>
+            <span class="text-slate-500 block">วันที่ประกาศ / มีผลบังคับใช้:</span>
+            <span id="modalEffectiveDate" class="font-semibold text-slate-800"></span>
+          </div>
+          <div class="sm:col-span-2" id="modalReplacedBox">
+            <span class="text-rose-600 block">ถูกยกเลิก / แทนที่โดย:</span>
+            <span id="modalReplacedBy" class="font-semibold text-rose-800"></span>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">สาระสำคัญและการเปลี่ยนแปลง</h4>
+          <p id="modalSummary" class="text-sm text-slate-700 leading-relaxed bg-emerald-50/50 border border-emerald-100 p-4 rounded-xl"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <div class="flex items-center gap-2">
+            <button id="modalEditBtn" class="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition">
+              ✏️ แก้ไขข้อมูล
+            </button>
+            <button id="modalDeleteBtn" class="px-3.5 py-2 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-semibold transition">
+              🗑️ ลบรายการ
+            </button>
+          </div>
+          <button onclick="closeDetailModal()" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold transition">
+            ปิดหน้าต่าง
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Law Form -->
+  <div id="formModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden">
+      <div class="bg-emerald-800 text-white px-6 py-4 flex items-center justify-between">
+        <h3 id="formModalTitle" class="text-base sm:text-lg font-bold">➕ เพิ่มกฎหมายความปลอดภัยฉบับใหม่</h3>
+        <button onclick="closeFormModal()" class="text-emerald-200 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <form id="lawForm" onsubmit="handleFormSubmit(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="formId">
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ปี พ.ศ. *</label>
+            <input type="number" id="formYear" required min="2450" max="2650" placeholder="เช่น 2568"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">วันที่ประกาศ/บังคับใช้</label>
+            <input type="text" id="formEffectiveDate" placeholder="เช่น 15 ม.ค. 2568"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">สถานะกฎหมาย *</label>
+            <select id="formStatus" required onchange="toggleReplacedInput()"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+              <option value="บังคับใช้ปัจจุบัน">บังคับใช้ปัจจุบัน</option>
+              <option value="ยกเลิกแล้ว">ยกเลิกแล้ว</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อกฎหมายฉบับเต็ม *</label>
+          <input type="text" id="formTitle" required placeholder="เช่น กฎกระทรวง กำหนดมาตรฐานในการบริหาร จัดการ..."
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อย่อ / ชื่อเรียกทั่วไป</label>
+            <input type="text" id="formShortName" placeholder="เช่น กฎกระทรวง จป. 2565"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ประเภทกฎหมาย (ลำดับศักดิ์) *</label>
+            <select id="formLawType" required
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+              <option value="พระราชบัญญัติ / ประกาศคณะปฏิวัติ">พระราชบัญญัติ / ประกาศคณะปฏิวัติ</option>
+              <option value="กฎกระทรวง">กฎกระทรวง</option>
+              <option value="ประกาศกระทรวง">ประกาศกระทรวง</option>
+              <option value="ประกาศกรมสวัสดิการและคุ้มครองแรงงาน">ประกาศกรมสวัสดิการและคุ้มครองแรงงาน</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">หมวดหมู่งานความปลอดภัย *</label>
+          <select id="formCategory" required
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+            <option value="กฎหมายแม่บทและบริหารจัดการ">กฎหมายแม่บทและบริหารจัดการ</option>
+            <option value="บุคลากรด้านความปลอดภัย (จป./คปอ.)">บุคลากรด้านความปลอดภัย (จป./คปอ.)</option>
+            <option value="สภาพแวดล้อมในการทำงาน (ความร้อน/แสง/เสียง/ฝุ่น)">สภาพแวดล้อมในการทำงาน (ความร้อน/แสง/เสียง/ฝุ่น)</option>
+            <option value="สารเคมีอันตราย">สารเคมีอันตราย</option>
+            <option value="ไฟฟ้า เครื่องจักร ปั้นจั่น หม้อน้ำ">ไฟฟ้า เครื่องจักร ปั้นจั่น หม้อน้ำ</option>
+            <option value="ที่อับอากาศ งานก่อสร้าง และงานในที่สูง">ที่อับอากาศ งานก่อสร้าง และงานในที่สูง</option>
+            <option value="อัคคีภัยและแผนฉุกเฉิน">อัคคีภัยและแผนฉุกเฉิน</option>
+            <option value="การตรวจสุขภาพ อาชีวเวชศาสตร์ และ PPE">การตรวจสุขภาพ อาชีวเวชศาสตร์ และ PPE</option>
+            <option value="การแจ้งอุบัติภัยและสถิติ">การแจ้งอุบัติภัยและสถิติ</option>
+            <option value="งานเฉพาะทาง (ประดาน้ำ/รังสี/ขนส่ง)">งานเฉพาะทาง (ประดาน้ำ/รังสี/ขนส่ง)</option>
+          </select>
+        </div>
+
+        <div id="replacedByField" class="hidden">
+          <label class="block text-xs font-semibold text-rose-700 mb-1">ถูกยกเลิก / แทนที่โดยกฎหมายฉบับใด</label>
+          <input type="text" id="formReplacedBy" placeholder="ระบุชื่อกฎหมายฉบับใหม่ที่มาแทนที่"
+            class="w-full px-3 py-2 text-sm border border-rose-300 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">สรุปสาระสำคัญและจุดเปลี่ยนทางกฎหมาย *</label>
+          <textarea id="formSummary" rows="3" required placeholder="อธิบายข้อกำหนดหลัก เกณฑ์บังคับ หรือสิ่งที่เปลี่ยนแปลงจากฉบับเดิม..."
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeFormModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium">
+            ยกเลิก
+          </button>
+          <button type="submit" id="saveBtn" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">
+            💾 บันทึกลง Google Sheets
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // State Variables
+    let allLaws = [];
+    let filteredLaws = [];
+    let currentView = 'YEAR'; // 'YEAR' | 'CATEGORY' | 'TYPE' | 'TABLE'
+    let statusFilter = 'ALL'; // 'ALL' | 'บังคับใช้ปัจจุบัน' | 'ยกเลิกแล้ว'
+    let yearSortDesc = true; // true = ใหม่ -> เก่า
+    let isGasConnected = false;
+
+    const LAW_TYPE_ORDER = [
+      'พระราชบัญญัติ / ประกาศคณะปฏิวัติ',
+      'กฎกระทรวง',
+      'ประกาศกระทรวง',
+      'ประกาศกรมสวัสดิการและคุ้มครองแรงงาน'
+    ];
+
+    const CATEGORY_LIST = [
+      'กฎหมายแม่บทและบริหารจัดการ',
+      'บุคลากรด้านความปลอดภัย (จป./คปอ.)',
+      'สภาพแวดล้อมในการทำงาน (ความร้อน/แสง/เสียง/ฝุ่น)',
+      'สารเคมีอันตราย',
+      'ไฟฟ้า เครื่องจักร ปั้นจั่น หม้อน้ำ',
+      'ที่อับอากาศ งานก่อสร้าง และงานในที่สูง',
+      'อัคคีภัยและแผนฉุกเฉิน',
+      'การตรวจสุขภาพ อาชีวเวชศาสตร์ และ PPE',
+      'การแจ้งอุบัติภัยและสถิติ',
+      'งานเฉพาะทาง (ประดาน้ำ/รังสี/ขนส่ง)'
+    ];
+
+    // โหลดข้อมูลเมื่อเปิดหน้าเว็บ
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLawsFromServer();
+    });
+
+    function loadLawsFromServer() {
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler((data) => {
+            isGasConnected = true;
+            updateDbBadge(true);
+            allLaws = data || [];
+            initDashboard();
+          })
+          .withFailureHandler((err) => {
+            console.error(err);
+            isGasConnected = false;
+            updateDbBadge(false);
+            allLaws = getFallbackLaws();
+            initDashboard();
+          })
+          .getAllLaws();
+      } else {
+        // กรณีเปิดไฟล์ HTML แบบ Standalone นอก Apps Script
+        isGasConnected = false;
+        updateDbBadge(false);
+        allLaws = getFallbackLaws();
+        initDashboard();
+      }
+    }
+
+    function updateDbBadge(connected) {
+      const badge = document.getElementById('dbStatusBadge');
+      if (connected) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-200 border border-emerald-400/30';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> เชื่อมต่อ Google Sheets แล้ว';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-500/20 text-sky-200 border border-sky-400/30';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-sky-400"></span> โหมดแสดงผลข้อมูลในเครื่อง';
+      }
+    }
+
+    function initDashboard() {
+      document.getElementById('loadingState').classList.add('hidden');
+      document.getElementById('contentContainer').classList.remove('hidden');
+      populateFilterDropdowns();
+      updateStats();
+      applyFilters();
+    }
+
+    function populateFilterDropdowns() {
+      const typeSelect = document.getElementById('filterLawType');
+      const catSelect = document.getElementById('filterCategory');
+      const yearSelect = document.getElementById('filterYear');
+
+      const types = [...new Set([...LAW_TYPE_ORDER, ...allLaws.map(l => l.lawType)])].filter(Boolean);
+      typeSelect.innerHTML = '<option value="">ทุกประเภทกฎหมาย</option>' +
+        types.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+
+      const cats = [...new Set([...CATEGORY_LIST, ...allLaws.map(l => l.category)])].filter(Boolean);
+      catSelect.innerHTML = '<option value="">ทุกหมวดหมู่</option>' +
+        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+      const years = [...new Set(allLaws.map(l => String(l.year)))].sort((a, b) => Number(b) - Number(a));
+      yearSelect.innerHTML = '<option value="">ทุกปี พ.ศ.</option>' +
+        years.map(y => `<option value="${escapeHtml(y)}">พ.ศ. ${escapeHtml(y)}</option>`).join('');
+    }
+
+    function updateStats() {
+      const total = allLaws.length;
+      const active = allLaws.filter(l => l.status === 'บังคับใช้ปัจจุบัน').length;
+      const repealed = allLaws.filter(l => l.status === 'ยกเลิกแล้ว').length;
+      const years = allLaws.map(l => Number(l.year)).filter(n => !isNaN(n));
+      const minYear = years.length ? Math.min(...years) : '-';
+      const maxYear = years.length ? Math.max(...years) : '-';
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statActive').textContent = active;
+      document.getElementById('statRepealed').textContent = repealed;
+      document.getElementById('statYearRange').textContent = years.length ? `พ.ศ. ${minYear} – ${maxYear}` : '-';
+    }
+
+    function setStatusFilter(status) {
+      statusFilter = status;
+      document.querySelectorAll('.status-pill').forEach(btn => {
+        btn.className = 'status-pill px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      });
+      const activeBtnId = status === 'ALL' ? 'statusBtnALL' : (status === 'บังคับใช้ปัจจุบัน' ? 'statusBtnACTIVE' : 'statusBtnREPEALED');
+      const activeBtn = document.getElementById(activeBtnId);
+      if (status === 'บังคับใช้ปัจจุบัน') {
+        activeBtn.className = 'status-pill px-3 py-1 rounded-full text-xs font-semibold bg-emerald-600 text-white transition';
+      } else if (status === 'ยกเลิกแล้ว') {
+        activeBtn.className = 'status-pill px-3 py-1 rounded-full text-xs font-semibold bg-rose-600 text-white transition';
+      } else {
+        activeBtn.className = 'status-pill px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-white transition';
+      }
+      applyFilters();
+    }
+
+    function resetAllFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('filterLawType').value = '';
+      document.getElementById('filterCategory').value = '';
+      document.getElementById('filterYear').value = '';
+      setStatusFilter('ALL');
+    }
+
+    function applyFilters() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const selectedType = document.getElementById('filterLawType').value;
+      const selectedCat = document.getElementById('filterCategory').value;
+      const selectedYear = document.getElementById('filterYear').value;
+
+      filteredLaws = allLaws.filter(law => {
+        const matchStatus = statusFilter === 'ALL' || law.status === statusFilter;
+        const matchType = !selectedType || law.lawType === selectedType;
+        const matchCat = !selectedCat || law.category === selectedCat;
+        const matchYear = !selectedYear || String(law.year) === selectedYear;
+        const matchQuery = !q ||
+          (law.title && law.title.toLowerCase().includes(q)) ||
+          (law.shortName && law.shortName.toLowerCase().includes(q)) ||
+          (law.summary && law.summary.toLowerCase().includes(q)) ||
+          (law.year && String(law.year).includes(q)) ||
+          (law.category && law.category.toLowerCase().includes(q));
+
+        return matchStatus && matchType && matchCat && matchYear && matchQuery;
+      });
+
+      document.getElementById('resultCountText').textContent = `พบ ${filteredLaws.length} รายการ`;
+      renderCurrentView();
+    }
+
+    function switchView(view) {
+      currentView = view;
+      document.querySelectorAll('.view-tab').forEach(btn => {
+        btn.className = 'view-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition';
+      });
+      const activeTab = document.getElementById('tab' + view);
+      activeTab.className = 'view-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow-sm transition';
+
+      document.getElementById('yearSortContainer').style.display = view === 'YEAR' ? 'flex' : 'none';
+      renderCurrentView();
+    }
+
+    function toggleYearSort() {
+      yearSortDesc = !yearSortDesc;
+      const btn = document.getElementById('yearSortBtn');
+      btn.textContent = yearSortDesc ? '⬇️ ใหม่ → เก่า (2567 → 2499)' : '⬆️ เก่า → ใหม่ (2499 → 2567)';
+      renderCurrentView();
+    }
+
+    function renderCurrentView() {
+      const container = document.getElementById('contentContainer');
+      const jumpBar = document.getElementById('quickJumpBar');
+
+      if (filteredLaws.length === 0) {
+        jumpBar.classList.add('hidden');
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+            <div class="text-4xl mb-2">📭</div>
+            <h3 class="text-base font-semibold text-slate-800">ไม่พบรายการกฎหมายที่ตรงกับเงื่อนไข</h3>
+            <p class="text-xs text-slate-500 mt-1">ลองเปลี่ยนคำค้นหา หรือกดล้างตัวกรองเพื่อดูรายการทั้งหมด</p>
+          </div>`;
+        return;
+      }
+
+      if (currentView === 'YEAR') {
+        renderByYear(container, jumpBar);
+      } else if (currentView === 'CATEGORY') {
+        renderByCategory(container, jumpBar);
+      } else if (currentView === 'TYPE') {
+        renderByType(container, jumpBar);
+      } else {
+        jumpBar.classList.add('hidden');
+        renderTable(container);
+      }
+    }
+
+    // 1. มุมมองแยกตามปี พ.ศ.
+    function renderByYear(container, jumpBar) {
+      const grouped = {};
+      filteredLaws.forEach(law => {
+        const y = String(law.year);
+        if (!grouped[y]) grouped[y] = [];
+        grouped[y].push(law);
+      });
+
+      const years = Object.keys(grouped).sort((a, b) => yearSortDesc ? Number(b) - Number(a) : Number(a) - Number(b));
+
+      jumpBar.classList.remove('hidden');
+      jumpBar.innerHTML = `<span class="text-xs font-semibold text-slate-500 shrink-0 px-1">ข้ามไปยังปี:</span>` +
+        years.map(y => `
+          <a href="#year-${y}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-600 hover:text-white text-xs font-medium text-slate-700 shrink-0 transition">
+            พ.ศ. ${y} (${grouped[y].length})
+          </a>`).join('');
+
+      container.innerHTML = years.map(y => `
+        <section id="year-${y}" class="scroll-mt-4">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-white font-bold text-sm shadow-xs">
+              📅 ปี พ.ศ. ${y}
+            </div>
+            <span class="text-xs font-medium text-slate-500">${grouped[y].length} ฉบับ</span>
+            <div class="flex-1 h-px bg-slate-200"></div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${grouped[y].map(law => buildLawCard(law)).join('')}
+          </div>
+        </section>
+      `).join('');
+    }
+
+    // 2. มุมมองแยกตามหมวดหมู่
+    function renderByCategory(container, jumpBar) {
+      const grouped = {};
+      filteredLaws.forEach(law => {
+        const c = law.category || 'อื่นๆ';
+        if (!grouped[c]) grouped[c] = [];
+        grouped[c].push(law);
+      });
+
+      const categories = [
+        ...CATEGORY_LIST.filter(c => grouped[c]),
+        ...Object.keys(grouped).filter(c => !CATEGORY_LIST.includes(c))
+      ];
+
+      jumpBar.classList.remove('hidden');
+      jumpBar.innerHTML = `<span class="text-xs font-semibold text-slate-500 shrink-0 px-1">หมวดหมู่:</span>` +
+        categories.map((c, idx) => `
+          <a href="#cat-${idx}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-600 hover:text-white text-xs font-medium text-slate-700 shrink-0 transition">
+            ${escapeHtml(c)} (${grouped[c].length})
+          </a>`).join('');
+
+      container.innerHTML = categories.map((c, idx) => {
+        const items = grouped[c].sort((a, b) => Number(b.year) - Number(a.year));
+        return `
+          <section id="cat-${idx}" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs scroll-mt-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm">📂</span>
+                <h2 class="text-base sm:text-lg font-bold text-slate-900">${escapeHtml(c)}</h2>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200">
+                ทั้งหมด ${items.length} ฉบับ
+              </span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${items.map(law => buildLawCard(law)).join('')}
+            </div>
+          </section>`;
+      }).join('');
+    }
+
+    // 3. มุมมองแยกตามประเภทกฎหมาย (ลำดับศักดิ์)
+    function renderByType(container, jumpBar) {
+      const grouped = {};
+      filteredLaws.forEach(law => {
+        const t = law.lawType || 'อื่นๆ';
+        if (!grouped[t]) grouped[t] = [];
+        grouped[t].push(law);
+      });
+
+      const types = [
+        ...LAW_TYPE_ORDER.filter(t => grouped[t]),
+        ...Object.keys(grouped).filter(t => !LAW_TYPE_ORDER.includes(t))
+      ];
+
+      jumpBar.classList.remove('hidden');
+      jumpBar.innerHTML = `<span class="text-xs font-semibold text-slate-500 shrink-0 px-1">ลำดับศักดิ์กฎหมาย:</span>` +
+        types.map((t, idx) => `
+          <a href="#type-${idx}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-800 hover:text-white text-xs font-medium text-slate-700 shrink-0 transition">
+            ${escapeHtml(t)} (${grouped[t].length})
+          </a>`).join('');
+
+      const typeColors = {
+        'พระราชบัญญัติ / ประกาศคณะปฏิวัติ': 'border-indigo-500 bg-indigo-50 text-indigo-800',
+        'กฎกระทรวง': 'border-emerald-500 bg-emerald-50 text-emerald-800',
+        'ประกาศกระทรวง': 'border-amber-500 bg-amber-50 text-amber-800',
+        'ประกาศกรมสวัสดิการและคุ้มครองแรงงาน': 'border-sky-500 bg-sky-50 text-sky-800'
+      };
+
+      container.innerHTML = types.map((t, idx) => {
+        const items = grouped[t].sort((a, b) => Number(b.year) - Number(a.year));
+        const badgeStyle = typeColors[t] || 'border-slate-500 bg-slate-100 text-slate-800';
+        return `
+          <section id="type-${idx}" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs scroll-mt-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+              <div class="flex items-center gap-2.5">
+                <span class="px-3 py-1 rounded-lg border-l-4 font-bold text-sm ${badgeStyle}">
+                  ⚖️ ${escapeHtml(t)}
+                </span>
+              </div>
+              <span class="text-xs font-semibold text-slate-500">${items.length} ฉบับ</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${items.map(law => buildLawCard(law)).join('')}
+            </div>
+          </section>`;
+      }).join('');
+    }
+
+    // 4. มุมมองตารางรวมทั้งหมด
+    function renderTable(container) {
+      const sorted = [...filteredLaws].sort((a, b) => Number(b.year) - Number(a.year));
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900 text-white text-xs">
+                  <th class="py-3 px-4 font-semibold w-24">ปี พ.ศ.</th>
+                  <th class="py-3 px-4 font-semibold">ชื่อกฎหมาย</th>
+                  <th class="py-3 px-4 font-semibold">ประเภทกฎหมาย</th>
+                  <th class="py-3 px-4 font-semibold">หมวดหมู่</th>
+                  <th class="py-3 px-4 font-semibold w-36">สถานะ</th>
+                  <th class="py-3 px-4 font-semibold text-right w-24">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                ${sorted.map(law => {
+                  const isActive = law.status === 'บังคับใช้ปัจจุบัน';
+                  return `
+                    <tr class="hover:bg-slate-50 transition">
+                      <td class="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">พ.ศ. ${escapeHtml(law.year)}</td>
+                      <td class="py-3 px-4">
+                        <div class="font-semibold text-slate-900">${escapeHtml(law.shortName || law.title)}</div>
+                        <div class="text-xs text-slate-500 line-clamp-1">${escapeHtml(law.title)}</div>
+                      </td>
+                      <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(law.lawType)}</td>
+                      <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(law.category)}</td>
+                      <td class="py-3 px-4 whitespace-nowrap">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                          ${isActive ? '✅ บังคับใช้' : '❌ ยกเลิกแล้ว'}
+                        </span>
+                      </td>
+                      <td class="py-3 px-4 text-right whitespace-nowrap">
+                        <button onclick="openDetailModal('${escapeHtml(law.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-600 hover:text-white text-xs font-medium text-slate-700 transition">
+                          ดูรายละเอียด
+                        </button>
+                      </td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    // การ์ดแสดงรายการกฎหมายแต่ละฉบับ
+    function buildLawCard(law) {
+      const isActive = law.status === 'บังคับใช้ปัจจุบัน';
+      return `
+        <article onclick="openDetailModal('${escapeHtml(law.id)}')"
+          class="cursor-pointer group bg-white rounded-xl border ${isActive ? 'border-slate-200 hover:border-emerald-400' : 'border-slate-200/80 bg-slate-50/70 hover:border-rose-300'} p-4 shadow-2xs hover:shadow-md transition flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md bg-slate-800 text-white text-xs font-bold">พ.ศ. ${escapeHtml(law.year)}</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium">${escapeHtml(law.lawType)}</span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">
+                ${isActive ? '✅ บังคับใช้ปัจจุบัน' : '❌ ยกเลิกแล้ว'}
+              </span>
+            </div>
+
+            <h3 class="text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition line-clamp-2">
+              ${escapeHtml(law.title)}
+            </h3>
+
+            ${law.shortName ? `<div class="text-xs font-medium text-emerald-700 mt-1">📌 ${escapeHtml(law.shortName)}</div>` : ''}
+
+            <p class="text-xs text-slate-600 mt-2 line-clamp-2 leading-relaxed">
+              ${escapeHtml(law.summary)}
+            </p>
+          </div>
+
+          <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span class="truncate">📂 ${escapeHtml(law.category)}</span>
+            <span class="text-emerald-600 font-semibold shrink-0 group-hover:translate-x-0.5 transition">รายละเอียด →</span>
+          </div>
+        </article>`;
+    }
+
+    // เปิดหน้าต่างรายละเอียด
+    function openDetailModal(id) {
+      const law = allLaws.find(l => String(l.id) === String(id));
+      if (!law) return;
+
+      const isActive = law.status === 'บังคับใช้ปัจจุบัน';
+      document.getElementById('modalYearBadge').textContent = `พ.ศ. ${law.year}`;
+      document.getElementById('modalTypeBadge').textContent = law.lawType;
+      document.getElementById('modalTitle').textContent = law.title;
+      document.getElementById('modalShortName').textContent = law.shortName ? `ชื่อย่อ: ${law.shortName}` : '';
+      document.getElementById('modalCategory').textContent = law.category;
+      document.getElementById('modalEffectiveDate').textContent = law.effectiveDate || '-';
+      document.getElementById('modalSummary').textContent = law.summary;
+
+      const statusBadge = document.getElementById('modalStatusBadge');
+      statusBadge.textContent = isActive ? '✅ บังคับใช้ปัจจุบัน' : '❌ ยกเลิกแล้ว';
+      statusBadge.className = `inline-block px-3 py-1 rounded-full text-xs font-semibold mb-2 ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
+
+      const replacedBox = document.getElementById('modalReplacedBox');
+      if (!isActive && law.replacedBy && law.replacedBy !== '-') {
+        replacedBox.classList.remove('hidden');
+        document.getElementById('modalReplacedBy').textContent = law.replacedBy;
+      } else {
+        replacedBox.classList.add('hidden');
+      }
+
+      document.getElementById('modalEditBtn').onclick = () => {
+        closeDetailModal();
+        openFormModal(law);
+      };
+
+      document.getElementById('modalDeleteBtn').onclick = () => {
+        deleteLawItem(law.id);
+      };
+
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // เปิดฟอร์มเพิ่ม/แก้ไขกฎหมาย
+    function openFormModal(law = null) {
+      document.getElementById('lawForm').reset();
+      if (law) {
+        document.getElementById('formModalTitle').textContent = '✏️ แก้ไขข้อมูลกฎหมายความปลอดภัย';
+        document.getElementById('formId').value = law.id;
+        document.getElementById('formYear').value = law.year;
+        document.getElementById('formEffectiveDate').value = law.effectiveDate || '';
+        document.getElementById('formStatus').value = law.status;
+        document.getElementById('formTitle').value = law.title;
+        document.getElementById('formShortName').value = law.shortName || '';
+        document.getElementById('formLawType').value = law.lawType;
+        document.getElementById('formCategory').value = law.category;
+        document.getElementById('formReplacedBy').value = law.replacedBy !== '-' ? law.replacedBy : '';
+        document.getElementById('formSummary').value = law.summary || '';
+      } else {
+        document.getElementById('formModalTitle').textContent = '➕ เพิ่มกฎหมายความปลอดภัยฉบับใหม่';
+        document.getElementById('formId').value = '';
+        document.getElementById('formYear').value = new Date().getFullYear() + 543;
+      }
+      toggleReplacedInput();
+
+      const modal = document.getElementById('formModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeFormModal() {
+      const modal = document.getElementById('formModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function toggleReplacedInput() {
+      const status = document.getElementById('formStatus').value;
+      const box = document.getElementById('replacedByField');
+      if (status === 'ยกเลิกแล้ว') {
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    // บันทึกข้อมูล (เพิ่มใหม่ หรือ แก้ไข)
+    function handleFormSubmit(e) {
+      e.preventDefault();
+      const saveBtn = document.getElementById('saveBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'กำลังบันทึก...';
+
+      const id = document.getElementById('formId').value;
+      const payload = {
+        id: id || ('LAW-' + Date.now()),
+        year: document.getElementById('formYear').value.trim(),
+        effectiveDate: document.getElementById('formEffectiveDate').value.trim(),
+        status: document.getElementById('formStatus').value,
+        title: document.getElementById('formTitle').value.trim(),
+        shortName: document.getElementById('formShortName').value.trim(),
+        lawType: document.getElementById('formLawType').value,
+        category: document.getElementById('formCategory').value,
+        replacedBy: document.getElementById('formStatus').value === 'ยกเลิกแล้ว'
+          ? (document.getElementById('formReplacedBy').value.trim() || '-')
+          : '-',
+        summary: document.getElementById('formSummary').value.trim()
+      };
+
+      if (isGasConnected) {
+        const runner = google.script.run
+          .withSuccessHandler((updatedList) => {
+            allLaws = updatedList;
+            saveBtn.disabled = false;
+            saveBtn.textContent = '💾 บันทึกลง Google Sheets';
+            closeFormModal();
+            populateFilterDropdowns();
+            updateStats();
+            applyFilters();
+          })
+          .withFailureHandler((err) => {
+            alert('เกิดข้อผิดพลาดในการบันทึก: ' + err.message);
+            saveBtn.disabled = false;
+            saveBtn.textContent = '💾 บันทึกลง Google Sheets';
+          });
+
+        if (id) {
+          runner.updateLaw(payload);
+        } else {
+          runner.addLaw(payload);
+        }
+      } else {
+        if (id) {
+          const idx = allLaws.findIndex(l => l.id === id);
+          if (idx !== -1) allLaws[idx] = payload;
+        } else {
+          allLaws.unshift(payload);
+        }
+        saveBtn.disabled = false;
+        saveBtn.textContent = '💾 บันทึกลง Google Sheets';
+        closeFormModal();
+        populateFilterDropdowns();
+        updateStats();
+        applyFilters();
+      }
+    }
+
+    // ลบรายการ
+    function deleteLawItem(id) {
+      if (!confirm('ยืนยันการลบรายการกฎหมายฉบับนี้ใช่หรือไม่?')) return;
+
+      if (isGasConnected) {
+        google.script.run
+          .withSuccessHandler((updatedList) => {
+            allLaws = updatedList;
+            closeDetailModal();
+            populateFilterDropdowns();
+            updateStats();
+            applyFilters();
+          })
+          .withFailureHandler((err) => alert('ลบไม่สำเร็จ: ' + err.message))
+          .deleteLaw(id);
+      } else {
+        allLaws = allLaws.filter(l => l.id !== id);
+        closeDetailModal();
+        populateFilterDropdowns();
+        updateStats();
+        applyFilters();
+      }
+    }
+
+    // ส่งออกไฟล์ CSV
+    function exportCSV() {
+      const headers = ['รหัส', 'ปี พ.ศ.', 'วันที่ประกาศ', 'ชื่อกฎหมาย', 'ชื่อย่อ', 'ประเภทกฎหมาย', 'หมวดหมู่', 'สถานะ', 'แทนที่โดย', 'สาระสำคัญ'];
+      const rows = filteredLaws.map(l => [
+        l.id, l.year, l.effectiveDate, l.title, l.shortName, l.lawType, l.category, l.status, l.replacedBy, l.summary
+      ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Safety_Laws_Thailand_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // ข้อมูลสำรองกรณีเปิดไฟล์แบบ Standalone
+    function getFallbackLaws() {
+      return [
+        {
+          id: 'LAW-2499-01',
+          year: '2499',
+          effectiveDate: '1 พ.ย. 2499',
+          title: 'พระราชบัญญัติแรงงาน พ.ศ. 2499',
+          shortName: 'พ.ร.บ.แรงงาน 2499',
+          lawType: 'พระราชบัญญัติ / ประกาศคณะปฏิวัติ',
+          category: 'กฎหมายแม่บทและบริหารจัดการ',
+          status: 'ยกเลิกแล้ว',
+          replacedBy: 'ประกาศของคณะปฏิวัติ ฉบับที่ 103 (พ.ศ. 2515)',
+          summary: 'กฎหมายแรงงานฉบับแรกของประเทศไทย กำหนดชั่วโมงการทำงาน วันหยุด สวัสดิการ และสุขอนามัยพื้นฐานในสถานที่ทำงาน'
+        },
+        {
+          id: 'LAW-2554-01',
+          year: '2554',
+          effectiveDate: '16 ก.ค. 2554',
+          title: 'พระราชบัญญัติความปลอดภัย อาชีวอนามัย และสภาพแวดล้อมในการทำงาน พ.ศ. 2554',
+          shortName: 'พ.ร.บ.ความปลอดภัยฯ 2554',
+          lawType: 'พระราชบัญญัติ / ประกาศคณะปฏิวัติ',
+          category: 'กฎหมายแม่บทและบริหารจัดการ',
+          status: 'บังคับใช้ปัจจุบัน',
+          replacedBy: '-',
+          summary: 'กฎหมายแม่บทด้านความปลอดภัยฉบับปัจจุบัน แยกออกจาก พ.ร.บ.คุ้มครองแรงงานอย่างเป็นเอกเทศ'
+        },
+        {
+          id: 'LAW-2565-01',
+          year: '2565',
+          effectiveDate: '16 ส.ค. 2565',
+          title: 'กฎกระทรวง การจัดให้มีเจ้าหน้าที่ความปลอดภัยในการทำงาน บุคลากร หน่วยงาน หรือคณะบุคคลเพื่อดำเนินการด้านความปลอดภัยในสถานประกอบกิจการ พ.ศ. 2565',
+          shortName: 'กฎกระทรวง จป. 2565',
+          lawType: 'กฎกระทรวง',
+          category: 'บุคลากรด้านความปลอดภัย (จป./คปอ.)',
+          status: 'บังคับใช้ปัจจุบัน',
+          replacedBy: '-',
+          summary: 'ปรับปรุงประเภทกิจการใหม่ (บัญชี 1, 2, 3) กำหนดเงื่อนไขการมี จป. ทุกระดับ คปอ. และหน่วยงานความปลอดภัย'
+        }
+      ];
+    }
+  </script>
+</body>
+</html>
